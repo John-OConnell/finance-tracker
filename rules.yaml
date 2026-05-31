@@ -1,0 +1,21 @@
+defaults:
+  category: Uncategorized
+  payment_method: Unknown
+  need_want: ""
+  notes: ""
+
+rules:
+  - contains: SWEETGREEN
+    category: Dining
+    payment_method: Debit Card
+    need_want: Want
+  - contains: COMCAST
+    category: Utilities
+    payment_method: Checking Account
+    need_want: Need
+  - contains: VENMO
+    category: Transfer
+    payment_method: Venmo
+  - contains: Zelle
+    category: Transfer
+    payment_method: Zelle
