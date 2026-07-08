@@ -8,6 +8,9 @@ import yaml
 from .models import Defaults, NormalizedTransaction, Rule, RuleSet
 
 
+VALID_ACTIONS = {"categorize", "skip"}
+
+
 def load_rules(path: Path) -> RuleSet:
     """Load ordered categorization rules from rules.yaml."""
     data = _load_yaml(path)
@@ -29,9 +32,15 @@ def load_rules(path: Path) -> RuleSet:
         contains = str(item.get("contains", "")).strip()
         if not contains:
             continue
+        action = str(item.get("action", "categorize")).strip() or "categorize"
+        if action not in VALID_ACTIONS:
+            raise ValueError(
+                f"Unsupported rule action {action!r} for contains={contains!r}"
+            )
         rules.append(
             Rule(
                 contains=contains,
+                action=action,
                 category=_optional_text(item.get("category")),
                 payment_method=_optional_text(item.get("payment_method")),
                 need_want=_optional_text(item.get("need_want")),
@@ -44,7 +53,7 @@ def load_rules(path: Path) -> RuleSet:
 
 def apply_rules(
     transaction: NormalizedTransaction, ruleset: RuleSet
-) -> NormalizedTransaction:
+) -> tuple[NormalizedTransaction | None, str | None]:
     """Apply the first matching rule to a normalized transaction."""
     updated = NormalizedTransaction(
         raw_id=transaction.raw_id,
@@ -63,6 +72,8 @@ def apply_rules(
     for rule in ruleset.rules:
         if rule.contains.casefold() not in haystack:
             continue
+        if rule.action == "skip":
+            return None, rule.notes or "Skipped by rule"
         if rule.category is not None:
             updated.category = rule.category
         if rule.payment_method is not None:
@@ -73,7 +84,7 @@ def apply_rules(
             updated.notes = rule.notes
         break
 
-    return updated
+    return updated, None
 
 
 def _optional_text(value: object) -> str | None:

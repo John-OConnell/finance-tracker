@@ -6,16 +6,32 @@ defaults:
 
 rules:
   - contains: SWEETGREEN
+    action: categorize
     category: Dining
     payment_method: Debit Card
     need_want: Want
+  - contains: CHASE CREDIT CRD DES:EPAY
+    action: skip
+    notes: Credit card payment
+  - contains: MERLIN LABS DES:PAYROLL
+    action: skip
+    notes: Payroll deposit
+  - contains: BARCLAYS BANK DE DES:COLLECTION
+    action: categorize
+    category: Savings / Investing
+    payment_method: Checking Account
+    need_want: Savings/Investing
+    notes: Transfer to savings
   - contains: COMCAST
+    action: categorize
     category: Utilities
     payment_method: Checking Account
     need_want: Need
   - contains: VENMO
+    action: categorize
     category: Transfer
     payment_method: Venmo
   - contains: Zelle
+    action: categorize
     category: Transfer
     payment_method: Zelle

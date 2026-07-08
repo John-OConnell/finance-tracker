@@ -22,6 +22,7 @@ class Rule:
     """A simple first-match categorization rule."""
 
     contains: str
+    action: str = "categorize"
     category: str | None = None
     payment_method: str | None = None
     need_want: str | None = None

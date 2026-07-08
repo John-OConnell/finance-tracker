@@ -25,15 +25,13 @@ def normalize_transactions(
 
     for row in load_result.rows:
         try:
-            maybe_transaction = _normalize_row(row, ruleset)
+            maybe_transaction, skip_reason = _normalize_row(row, ruleset)
         except ValueError as exc:
             issues.append(ParseIssue(row.source_row_number, str(exc)))
             continue
 
         if maybe_transaction is None:
-            issues.append(
-                ParseIssue(row.source_row_number, "Skipped non-transaction statement row")
-            )
+            issues.append(ParseIssue(row.source_row_number, skip_reason))
             continue
 
         normalized.append(maybe_transaction)
@@ -44,13 +42,13 @@ def normalize_transactions(
 
 def _normalize_row(
     row: RawTransactionRow, ruleset: RuleSet
-) -> NormalizedTransaction | None:
+) -> tuple[NormalizedTransaction | None, str | None]:
     description = " ".join(row.description.split())
     if not description:
         raise ValueError("Missing description")
 
     if description.casefold().startswith("beginning balance"):
-        return None
+        return None, "Skipped non-transaction statement row"
 
     try:
         parsed_date = datetime.strptime(row.date_text.strip(), "%m/%d/%Y").date()
@@ -71,7 +69,8 @@ def _normalize_row(
         notes=ruleset.defaults.notes,
         source_row_number=row.source_row_number,
     )
-    return apply_rules(base_transaction, ruleset)
+    transaction, skip_reason = apply_rules(base_transaction, ruleset)
+    return transaction, skip_reason
 
 
 def _parse_amount(value: str) -> Decimal:
